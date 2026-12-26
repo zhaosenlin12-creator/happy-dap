@@ -6,8 +6,26 @@ import { loadPhotoTexture } from '../world/Gallery.js';
 import { FONT_SERIF, FONT_CALLI } from '../utils/util.js';
 
 export class PhotoManager {
-  constructor(ctx) { this.ctx = ctx; this.cache = new Map(); }
-  async list() { const all = await Storage.all('photos'); return all.sort((a, b) => (a.order ?? a.t) - (b.order ?? b.t)); }
+  constructor(ctx) { this.ctx = ctx; this.cache = new Map(); this.builtinPromise = null; }
+  async builtins() {
+    if (!this.builtinPromise) {
+      this.builtinPromise = (async () => {
+        try {
+          const r = await fetch('./memories/manifest.json', { cache: 'no-store' });
+          if (!r.ok) return [];
+          const data = await r.json();
+          return (data.memories || []).map((p, i) => ({
+            ...p, builtin: true, order: i - 1000, url: `./memories/${p.file}`, t: i,
+          }));
+        } catch { return []; }
+      })();
+    }
+    return this.builtinPromise;
+  }
+  async list() {
+    const [builtin, local] = await Promise.all([this.builtins(), Storage.all('photos')]);
+    return [...builtin, ...local.sort((a, b) => (a.order ?? a.t) - (b.order ?? b.t))];
+  }
   async add(files) {
     let n = 0;
     for (const f of files) {
@@ -21,7 +39,15 @@ export class PhotoManager {
   async remove(id) { await Storage.del('photos', id); const t = this.cache.get(id); if (t) { t.dispose(); URL.revokeObjectURL(t.userData.url); this.cache.delete(id); } this.ctx.bus.emit('photos'); }
   async texture(p) {
     if (this.cache.has(p.id)) return this.cache.get(p.id);
-    const t = await loadPhotoTexture(p.blob);
+    let t = null;
+    if (p.builtin) {
+      try {
+        const r = await fetch(p.url);
+        if (r.ok) t = await loadPhotoTexture(await r.blob());
+      } catch { /* optional built-in memory */ }
+    } else {
+      t = await loadPhotoTexture(p.blob);
+    }
     if (t) this.cache.set(p.id, t);
     return t;
   }

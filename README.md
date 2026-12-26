@@ -2,7 +2,7 @@
 
 # 生日王国 · Birthday Kingdom
 
-**星辰为你闪耀 · 一座只为你而存在的 3D 生日世界**
+**星辰为你闪耀 · 为赵禹泽而存在的 3D 生日世界**
 
 用 Three.js 实时生成的一座生日王国：25 米五层蛋糕、宫殿、樱花花园、月光湖、摩天轮、盛典大厅、1400 盏天灯与 60,000 发烟花。可以走进去、飞起来、坐摩天轮、拍照、许愿，或播放一段约 3 分钟的生日仪式。
 
@@ -39,9 +39,10 @@
 - **25 米五层生日蛋糕** — 奶油、糖霜、皇冠与烛光；可以亲手点蜡烛、许愿、吹灭、切开并收集蛋糕切片。
 - **个性化邀请** — 名字、标题、日期、年龄、欢迎语、蛋糕文字、许愿提示、烟花文字、最终祝福、生日祝福、三封信、朋友的祝福、回忆标题、隐藏惊喜、12 份礼物与主题色，全部可改。
 - **回忆相册** — 上传照片、写标题与日期、电影式幻灯片、回忆画廊；拍照模式支持视野、曝光、景深、滤镜、文字、相框与最高 3× 分辨率。
+- **成长回忆** — 欢迎卡内置赵禹泽的柔光人像，回忆画廊与相册内置 8 张精选成长照片，无需手动上传即可欣赏。
 - **许愿、礼物与收集** — 私密心愿化作天灯与心愿星；12 份魔法礼物、12 颗记忆之星、6 把金色钥匙、8 个集字、3 个宝箱与多项成就；还有接礼物、戳气球、投掷、星星、泡泡等小游戏。
 - **控制中心与世界地图** — 11 个标签页、实时小地图、进度环、画质 / 音频 / 按键设置与 F3 性能诊断；`1`–`0` 快速切页。
-- **本地优先** — 没有后端，照片与心愿使用 IndexedDB / localStorage 保存在本机；可上传自定义背景音乐；同一地址再次打开会保留进度。
+- **本地优先** — 没有后端，用户上传的照片与心愿使用 IndexedDB / localStorage 保存在本机；可上传自定义背景音乐；同一地址再次打开会保留进度。
 - **性能** — 静态网格合批、自适应分辨率、5 档画质（智能 / 流畅 / 高清 / 极致 / 电影）与 GPU 计时；1400 盏天灯与 60,000 发烟花在 GPU 上实时运行。
 
 ## 📸 截图
@@ -129,7 +130,7 @@ npm run preview
 - **背景音乐**：个性化设置 → 音频，上传自己的音乐（仅保存在本机）。
 - **画质**：控制中心 → 画面；5 档预设，可调渲染比例、曝光、阴影、反射、Bloom 等。
 
-> 默认寿星名是 `泥嚎糕手`，请在 `public/birthday.config.json` 或网页「个性化设置」中改成你想祝福的人。
+> 当前寿星名是 `赵禹泽`，可在 `public/birthday.config.json` 或网页「个性化设置」中继续调整其他生日文案。
 
 ## 📁 项目结构
 
@@ -151,7 +152,7 @@ npm run preview
 
 ## 🔒 隐私与说明
 
-- 照片、心愿、贺卡与进度只保存在当前浏览器（IndexedDB / localStorage），不会上传服务器。
+- 随项目内置的精选成长照片是公开静态资源；你之后上传的照片、心愿、贺卡与进度只保存在当前浏览器（IndexedDB / localStorage），不会上传到其他服务器。
 - 清除浏览器站点数据会丢失存档；建议固定使用 `http://127.0.0.1:5188/`。
 - 麦克风吹蜡烛是可选功能，只有在你开启并授权后才会使用麦克风。
 - 页面使用 Google Fonts；首次加载若网络不可用会回退到系统字体，不影响场景。
@@ -176,9 +177,10 @@ A 25 m five-tier cake, a palace, a cherry-blossom garden, a moonlit lake, a Ferr
 - **25 m five-tier cake** — cream, frosting, crown and candlelight; light, wish, blow, cut and collect cake slices.
 - **Personal invitation** — name, title, date, age, welcome text, cake text, wish prompt, fireworks text, final blessing, blessings, three letters, friends' wishes, memory titles, hidden surprise, 12 gifts and accent colors.
 - **Memory album** — upload photos, captions and dates, cinematic slideshow, memory gallery; photo mode with FOV, exposure, depth of field, filters, text, frames and up to 3× resolution.
+- **Curated memories** — a soft-lit portrait on the welcome card plus eight selected childhood photographs built into the Memory Gallery and album.
 - **Wishes, gifts and collection** — private wishes become lanterns and wish stars; 12 gift-pavilion presents, 12 memory stars, 6 golden keys, 8 letters, 3 chests and achievements; plus balloon pop, gift catch and other mini-games.
 - **Control center and world map** — 11 tabs, live minimap, progress rings, quality / audio / key settings and an F3 diagnostics panel.
-- **Local-first** — no backend; photos and wishes live in IndexedDB / localStorage. Upload your own background music if you like. Reopening the same address keeps your progress.
+- **Local-first** — no backend; user-added photos and wishes live in IndexedDB / localStorage. Upload your own background music if you like. Reopening the same address keeps your progress.
 - **Performance** — static batching, adaptive resolution, five quality presets (smart / smooth / HD / ultra / cinematic) and GPU timing.
 
 ## Quick Start
@@ -230,7 +232,7 @@ npm run preview
 
 ## Privacy
 
-Photos, wishes, cards and progress never leave the browser. Clearing site data removes them; use the same `http://127.0.0.1:5188/` origin to keep saves. The microphone is optional and only used for blowing out candles after you enable it. Google Fonts are optional; the scene falls back to system fonts offline.
+The curated childhood photographs shipped with the project are public static assets. Photos you add later, wishes, cards and progress never leave your browser. Clearing site data removes them; use the same `http://127.0.0.1:5188/` origin to keep saves. The microphone is optional and only used for blowing out candles after you enable it. Google Fonts are optional; the scene falls back to system fonts offline.
 
 ## License
 

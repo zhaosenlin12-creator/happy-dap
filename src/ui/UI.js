@@ -21,6 +21,7 @@ export const TABS = [
   ['map', '世界地图', 'World Map', '🗺️'], ['settings', '个性化设置', 'Personalize', '🎀'],
 ];
 const LEGACY_TAB = { home: 'world', explore: 'settings', wishes: 'wish', gallery: 'album', activities: 'park', sky: 'fireworks', audio: 'settings', graphics: 'settings', personal: 'settings' };
+const DEFAULT_ALBUM_FEATURE = '向着太阳长大';
 const PIANO_KEYS = [['A', 60], ['W', 61], ['S', 62], ['E', 63], ['D', 64], ['F', 65], ['T', 66], ['G', 67], ['Y', 68], ['H', 69], ['U', 70], ['J', 71], ['K', 72], ['O', 73], ['L', 74], ['P', 75], [';', 76], ["'", 77]];
 const PALETTES = { romance: ['粉紫浪漫', '#ff8fc8', '#b48cff'], gold: ['鎏金', '#ffd27a', '#fff0c0'], pink: ['樱粉', '#ff7fb0', '#ffc8dc'], lavender: ['薰衣草', '#c08cff', '#e6d8ff'], ice: ['冰蓝', '#9ccaff', '#ffffff'], rose: ['玫瑰红', '#ff5a78', '#ffc0cc'], mint: ['薄荷', '#80ffd0', '#e8fff6'], champagne: ['香槟', '#ffe2a0', '#fff6e0'] };
 const ZONE_ART = { entrance: '#f3c98b', plaza: '#ffd8a8', garden: '#f6a8c8', park: '#b8a8ff', hall: '#ffe2b0', gallery: '#c8b8e8', gifts: '#ffb8d0', sanctuary: '#a8c8ff', hill: '#b8e0b0' };
@@ -610,7 +611,7 @@ export class UI {
       </div>
       <h4>惊喜事件 <small>· 探索时会随机发生，也可以现在召唤</small> <label class="chk inline"><input type="checkbox" ${ctx.events.enabled ? 'checked' : ''} data-act="events-auto"> 自动发生</label></h4>
       <div class="events">${Object.entries(EVENTS).map(([k, [ic, n, d]]) => `<button class="ev ${ctx.events.seen.includes(k) ? 'seen' : ''}" data-act="event" data-id="${k}"><i>${ic}</i><b>${n}</b><small>${d}</small></button>`).join('')}</div>
-      <p class="note">所有照片、心愿与贺卡都只保存在这台设备上。生日仪式无需完成任何小游戏或收集即可体验。</p>`;
+      <p class="note">你之后上传的照片、心愿与贺卡只保存在这台设备上。生日仪式无需完成任何小游戏或收集即可体验。</p>`;
   }
 
   // 生日仪式 — cinematic timeline + cake workshop
@@ -699,21 +700,25 @@ export class UI {
 
   // 回忆相册 — cinematic album
   async _tab_album() {
-    const ctx = this.ctx;
+    const ctx = this.ctx, cfg = ctx.config.data;
     const photos = await ctx.photos.list();
     const voices = (await Storage.all('media')).filter(m => m.kind === 'voice');
     const items = ctx.gallery.items || [];
-    const fi = Math.min(this.feature || 0, Math.max(0, items.length - 1));
+    const preferred = items.findIndex(x => x.caption === DEFAULT_ALBUM_FEATURE);
+    const fi = Math.min(this.feature ?? Math.max(0, preferred), Math.max(0, items.length - 1));
     const it = items[fi];
     const src = it ? (it.texture.userData?.url || it.texture.image?.toDataURL?.()) : '';
     const thumbs = await Promise.all(photos.map(async p => ({ p, url: (await ctx.photos.texture(p))?.userData.url })));
+    const curated = thumbs.filter(({ p }) => p.builtin);
+    const local = thumbs.filter(({ p }) => !p.builtin);
     return `<div class="cinema">
         <div class="screen">${src ? `<img src="${src}" alt="" data-act="lightbox" data-i="${fi}">` : ''}<div class="cap"><b>${E(it?.caption || '')}</b><small>${E(it?.date || '')}</small></div></div>
         <div class="filmstrip">${items.map((x, i) => `<button class="${i === fi ? 'on' : ''}" data-act="feature" data-i="${i}"><img src="${x.texture.userData?.url || x.texture.image?.toDataURL?.() || ''}" alt=""></button>`).join('')}</div>
       </div>
       <div class="row wrap"><button class="btn gold" data-act="slideshow">🎞️ 电影式幻灯片</button><label class="btn file">➕ 添加照片<input type="file" id="photoUpload" accept="image/*" multiple></label><button class="btn" data-tp="gallery">🖼️ 前往回忆画廊</button></div>
-      <p class="note">照片保留原始比例与清晰度，只保存在本机，会出现在回忆画廊、漂浮相框与星辰秘境中。</p>
-      ${thumbs.length ? `<h4>我的照片（${thumbs.length}）</h4><div class="photos">${thumbs.map(({ p, url }) => `<figure><img src="${url}" alt=""><input value="${E(p.caption)}" placeholder="回忆标题" data-cap="${p.id}" data-field="caption"><input value="${E(p.date)}" placeholder="日期，如 2024.05.20" data-cap="${p.id}" data-field="date"><button class="x" data-act="photo-del" data-id="${p.id}">删除</button></figure>`).join('')}</div>` : ''}
+      <p class="note">成长回忆已随生日邀请函珍藏；你之后添加的照片只保存在本机，也会出现在画廊、漂浮相框与星辰秘境中。</p>
+      ${curated.length ? `<h4>${E(cfg.name)} 的成长回忆（${curated.length}）</h4><div class="photos curated">${curated.map(({ p, url }, i) => `<figure><img src="${url}" alt="${E(p.caption)}" loading="lazy"><figcaption><small>MEMORY ${String(i + 1).padStart(2, '0')}</small><b>${E(p.caption)}</b></figcaption></figure>`).join('')}</div>` : ''}
+      ${local.length ? `<h4>我的照片（${local.length}）</h4><div class="photos">${local.map(({ p, url }) => `<figure><img src="${url}" alt=""><input value="${E(p.caption)}" placeholder="回忆标题" data-cap="${p.id}" data-field="caption"><input value="${E(p.date)}" placeholder="日期，如 2024.05.20" data-cap="${p.id}" data-field="date"><button class="x" data-act="photo-del" data-id="${p.id}">删除</button></figure>`).join('')}</div>` : ''}
       <h4>语音祝福</h4><label class="btn file">🎙️ 上传语音祝福<input type="file" id="voiceUpload" accept="audio/*" multiple></label>
       <ul class="list">${voices.map(v => `<li><span>🎧 ${E(v.name)}</span><button class="btn sm" data-act="voice-play" data-id="${v.id}">播放</button><button class="x" data-act="voice-del" data-id="${v.id}">删除</button></li>`).join('')}</ul>`;
   }
@@ -828,7 +833,7 @@ export class UI {
         <tr><td>O</td><td>起飞 / 降落</td><td>C</td><td>飞行时下降</td></tr><tr><td>C</td><td>步行时电影漫游</td><td>H</td><td>隐藏界面</td></tr><tr><td>F3</td><td>性能诊断</td><td>Esc</td><td>关闭 / 释放鼠标</td></tr></table>
         <p class="note">手机上：左下摇杆移动，右侧滑动环顾，按钮跳跃与互动。</p>`;
     } else {
-      h = `<p class="lead">照片、心愿、贺卡、语音与进度都只保存在本机浏览器中（IndexedDB / localStorage），不会上传。</p>
+      h = `<p class="lead">随项目内置的成长照片会公开展示；你之后上传的照片、心愿、贺卡、语音与进度只保存在本机浏览器中（IndexedDB / localStorage），不会上传。</p>
         <button class="btn danger" data-act="data-clear">清除本机所有数据</button>`;
     }
     return `<nav class="subnav">${subs.map(([k, n]) => `<button class="${s === k ? 'on' : ''}" data-sub="${k}">${n}</button>`).join('')}</nav>${h}`;

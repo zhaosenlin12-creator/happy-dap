@@ -3,7 +3,7 @@
 const KEY = 'bk-config-v1';
 
 export const DEFAULT_CONFIG = {
-  name: '泥嚎糕手',
+  name: '赵禹泽',
   title: '星辰为你闪耀 · 生日王国',
   date: '',
   age: '',

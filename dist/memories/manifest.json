@@ -1,0 +1,12 @@
+{
+  "memories": [
+    { "id": "builtin-brightest-smile", "file": "06-brightest-smile.webp", "caption": "放声大笑的日子" },
+    { "id": "builtin-first-light", "file": "01-first-light.webp", "caption": "初见 · 小小星光" },
+    { "id": "builtin-sea-of-joy", "file": "02-sea-of-joy.webp", "caption": "眼里有光，心里有海" },
+    { "id": "builtin-sunflower-days", "file": "03-sunflower-days.webp", "caption": "向着太阳长大" },
+    { "id": "builtin-love-in-arms", "file": "04-love-in-arms.webp", "caption": "被爱抱个满怀" },
+    { "id": "builtin-brave-steps", "file": "05-brave-steps.webp", "caption": "每一步都奔向快乐" },
+    { "id": "builtin-gentle-eyes", "file": "07-gentle-eyes.webp", "caption": "被温柔包围的童年" },
+    { "id": "builtin-little-builder", "file": "08-little-builder.webp", "caption": "认真搭建自己的小世界" }
+  ]
+}
