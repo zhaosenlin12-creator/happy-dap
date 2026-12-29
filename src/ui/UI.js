@@ -296,7 +296,7 @@ export class UI {
     const W = cv.width, R = W / 2, S = 1.55; // px per metre
     const draw = () => {
       requestAnimationFrame(draw);
-      if ((this._mmf = (this._mmf || 0) + 1) % 3 || this.hidden || !this.ctx.started) return;
+      if ((this._mmf = (this._mmf || 0) + 1) % 3 || this.hidden || !this.ctx.started || this.ctx.story?.active) return;
       const ctx = this.ctx, p = ctx.player.pos, yaw = ctx.player.view === 'free' ? ctx.player.yaw : ctx.player.yaw;
       g.setTransform(1, 0, 0, 1, 0, 0);
       g.clearRect(0, 0, W, W);
@@ -431,6 +431,8 @@ export class UI {
       case 'events-auto': ctx.events.setEnabled(!ctx.events.enabled); this.renderTab(); break;
       // ceremony
       case 'cer-full': close(); ctx.ceremony.full(); break;
+      case 'story': close(); ctx.story.start(); break;
+      case 'story-sky': close(); ctx.story.start(true); break;
       case 'cer-intro': close(); ctx.intro(true); break;
       case 'cer-light': close(); ctx.ceremony.run(() => ctx.ceremony.stepLight()); break;
       case 'cer-wish': close(); ctx.ceremony.run(async () => { await ctx.ceremony.stepWish(); }); break;
@@ -623,7 +625,8 @@ export class UI {
       ['吹灭蜡烛', '倒计时，一口气吹灭 ' + st('blow')], ['金色涟漪', '一道金光扫过王国'], ['万物绽放', '花开、喷泉、气球齐放'], ['烟花盛典', '音乐同步烟花 ' + st('finale')],
       ['名字闪耀', '你的名字写在星空'], ['生日快乐', '清晰可读的星光大字'], ['万盏天灯', '成千上万盏天灯升起'], ['最后的祝福', '只为你一人盛开'], ['回忆相册', '照片与祝福幻灯片'],
     ];
-    return `<div class="cer-hero"><button class="btn gold big" data-act="cer-full">▶ 播放完整生日仪式</button><small>全程约 3 分钟 · 右下角可随时跳过 · 可无限次重播</small></div>
+    return `<div class="cer-hero"><button class="btn gold big" data-act="cer-full">▶ 播放完整生日仪式</button><small>全程约 3 分钟 · 右下角可随时跳过 · 可无限次重播</small>
+      <button class="btn" data-act="story">月兔的星光信 · 互动童话</button></div>
       <ol class="timeline">${steps.map(([n, d], i) => `<li><em>${String(i + 1).padStart(2, '0')}</em><b>${n}</b><span>${d}</span></li>`).join('')}</ol>
       <div class="row wrap"><button class="btn sm" data-act="cer-light">点蜡烛</button><button class="btn sm" data-act="cer-wish">许愿</button><button class="btn sm" data-act="cer-blow">吹蜡烛</button><button class="btn sm" data-act="cer-cut">切蛋糕</button><button class="btn sm" data-act="cer-finale">烟花盛典</button><button class="btn sm" data-act="cer-mem">回忆</button><button class="btn sm" data-act="cer-reset">↺ 重新布置蛋糕</button></div>
       <h4>蛋糕工坊 <small>· 亲手装扮你的生日蛋糕</small></h4>
@@ -727,7 +730,8 @@ export class UI {
   async _tab_fireworks() {
     const ctx = this.ctx, fw = ctx.play.fw;
     const shapes = ['heart', 'star', 'flower', 'ring', 'chrysanthemum', 'willow', 'romance', 'champagne', 'palm', 'multi'];
-    return `<h4>夜空主题 <small>· 平滑过渡</small></h4>
+    return `<button class="btn gold" data-act="story-sky">月兔烟花夜 · 点夜空放烟花</button>
+      <h4>夜空主题 <small>· 平滑过渡</small></h4>
       <div class="themes">${THEMES.map(k => `<button class="theme th-${k} ${ctx.sky.mode === k ? 'on' : ''}" data-act="sky" data-mode="${k}"><i>${MODES[k].icon}</i><b>${MODES[k].label}</b></button>`).join('')}</div>
       <div class="row wrap"><label class="chk"><input type="checkbox" ${ctx.sky.opts.aurora ? 'checked' : ''} data-set="aurora"> 极光</label><label class="chk"><input type="checkbox" ${ctx.sky.opts.clouds ? 'checked' : ''} data-set="clouds"> 月光云层</label><label class="chk"><input type="checkbox" ${ctx.sky.opts.shooting ? 'checked' : ''} data-set="shooting"> 流星</label>
         <button class="btn sm" data-act="shooting">🌠 召唤流星</button><button class="btn sm" data-act="lanterns">🏮 放飞天灯</button></div>

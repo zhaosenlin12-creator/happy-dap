@@ -32,7 +32,7 @@ export class Fireworks {
     vel.y += 0.5 * 9.8 * 0.35 * T;
     this.rockets.push({ p: start, v: vel, t: 0, T, type, opts, trailT: 0 });
     const d = start.distanceTo(this.ctx.camera.position);
-    this.ctx.audio.sfx('launch', { vol: Math.min(1, 60 / d) });
+    this.ctx.audio.sfx('launch', { vol: Math.min(1, 60 / d) * (opts.vol ?? 1) });
   }
   explode(type, p, opts = {}) {
     const P = this.pool;
@@ -102,8 +102,9 @@ export class Fireworks {
     }, i * rr(250, 500));
   }
   /** Form text in the sky, facing the camera. Returns a promise resolved once readable. */
-  async skyText(text, { center = null, width = 110, color = [1, 0.82, 0.45], hold = 7, font = FONT_SERIF, weight = 900, from = null } = {}) {
+  async skyText(text, { center = null, width = 110, color = [1, 0.82, 0.45], hold = 7, font = FONT_SERIF, weight = 900, from = null, signal, quiet = false } = {}) {
     await ensureFont(text, ['Noto Serif SC', 'Ma Shan Zheng']);
+    if (signal?.aborted) return;
     const pr = this.ctx.quality.particleScale;
     const { points, aspect } = sampleTextPoints(text, { font, weight, step: pr < 0.6 ? 5 : 4, maxPoints: Math.round(9000 * Math.max(0.5, pr)) });
     const cam = this.ctx.camera;
@@ -147,17 +148,20 @@ export class Fireworks {
     const pts = new THREE.Points(g, m);
     pts.frustumCulled = false; pts.renderOrder = 8;
     this.ctx.scene.add(pts);
-    const item = { pts, u, life: 2.2 + 0.6 + hold + 3.5 };
+    const item = { pts, u, life: 2.2 + 0.6 + hold + 3.5, signal };
     this.texts.push(item);
     // sparkle burst at origin + glow light
     this.pool.burst(origin, 160, { speed: 16, color: [[1, 0.85, 0.5], [1, 1, 1]], life: 1.6, size: 0.6, drag: 1.4, grav: 0.2 });
-    this.light.position.copy(c); this.light.color.setRGB(...color); this.light.intensity = 1800 * this.flashScale;
-    this.ctx.audio.sfx('boom', { dist: c.distanceTo(cam.position), crackle: true });
+    if (!quiet) {
+      this.light.position.copy(c); this.light.color.setRGB(...color); this.light.intensity = 1800 * this.flashScale;
+      this.ctx.audio.sfx('boom', { dist: c.distanceTo(cam.position), crackle: true });
+    }
     await sleep(2600);
   }
   update(dt, t) {
     for (let i = this.rockets.length - 1; i >= 0; i--) {
       const r = this.rockets[i];
+      if (r.opts.signal?.aborted) { this.rockets.splice(i, 1); continue; }
       r.t += dt;
       r.v.y -= 9.8 * 0.35 * dt;
       r.p.addScaledVector(r.v, dt);
@@ -171,7 +175,7 @@ export class Fireworks {
     for (let i = this.texts.length - 1; i >= 0; i--) {
       const it = this.texts[i];
       it.u.uT.value += dt; it.u.uTime.value = t; it.u.uScale.value = scale;
-      if (it.u.uT.value > it.life) { this.ctx.scene.remove(it.pts); it.pts.geometry.dispose(); it.pts.material.dispose(); this.texts.splice(i, 1); }
+      if (it.signal?.aborted || it.u.uT.value > it.life) { this.ctx.scene.remove(it.pts); it.pts.geometry.dispose(); it.pts.material.dispose(); this.texts.splice(i, 1); }
     }
   }
   clear() { this.rockets.length = 0; this.texts.forEach(it => { this.ctx.scene.remove(it.pts); it.pts.geometry.dispose(); }); this.texts.length = 0; }

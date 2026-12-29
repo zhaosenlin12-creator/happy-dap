@@ -1,0 +1,117 @@
+/* Invitation and picture-book controls */
+#graphicsLost { width: min(90vw,420px); padding: 30px; border: 1px solid var(--gold); border-radius: 26px; text-align: center; color: var(--ink); background: #271832; }
+#graphicsLost::backdrop { background: #120e29ec; }
+#graphicsLost h2 { margin-top: 0; }
+.cer-hero [data-act=story] { margin-top: 14px; }
+#welcome { align-items: safe center; }
+#storyBtn {
+  width: min(100%, 338px); justify-content: space-between; gap: 8px;
+  padding: 8px 24px 8px 16px; border-radius: 24px;
+  background: linear-gradient(112deg,#ffe3ae,#ffcf87 72%,#ffc18d); color: #512a31;
+  box-shadow: inset 0 2px 1px #fff4cf, 0 4px 0 #ac6251, 0 8px 24px #35132c80;
+}
+#storyBtn span { font-size: 21px; font-weight: 900; letter-spacing: .08em; }
+#storyBtn small { display: block; margin-top: 2px; font: 13px/1.4 "Microsoft YaHei",sans-serif; letter-spacing: .045em; }
+.w-ways { display: flex; margin: 14px auto 0; max-width: 338px; justify-content: center; align-items: center; }
+.w-ways #enterBtn, .w-ways #quickBtn { width: auto; min-height: 44px; margin: 0; padding: 8px 14px; font-size: 15px; letter-spacing: .03em; font-weight: 600; color: #fff1dc; }
+.w-ways #enterBtn::after { content: ""; width: 1px; height: 15px; background: #ffdba56b; margin-left: 10px; }
+.w-ways .btn:hover { background: #fff1da12; }
+.w-card .w-tip { margin: 2px auto 0; max-width: 340px; }
+@media (max-height: 880px) {
+  .w-card { padding-block: 22px 16px; }
+  .w-card .w-crest { display: none; }
+  .w-card .w-portrait { width: 114px; height: 140px; }
+  .w-card h1 { font-size: clamp(38px,6.6vh,56px); margin: 10px 0 6px; }
+  .w-card .w-sub { margin: 4px auto 13px; font-size: 14px; }
+}
+@media (max-height: 620px) {
+  .w-card .w-portrait { width: 72px; height: 90px; }
+  .w-card .w-sub,.w-card .w-title { display: none; }
+  .w-card h1 { font-size: 30px; }
+}
+@media (max-width: 365px) {
+  #storyBtn { padding-inline: 10px; }
+  #storyBtn span { font-size: 18px; }
+  .w-ways #enterBtn, .w-ways #quickBtn { padding-inline: 7px; }
+}
+
+body.reading #ui, body.reading #fps { display: none !important; }
+#storybook {
+  position: fixed; inset: 0; z-index: 36; outline: none;
+  font-family: "Microsoft YaHei","PingFang SC",sans-serif;
+  background: linear-gradient(#1f13354d,transparent 18%,transparent 58%,#1a0b308a 81%,#140d28ee);
+}
+.turn-page { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 50% 40%,#583563,#211535); }
+#storybook header {
+  position: absolute; inset: max(16px,env(safe-area-inset-top)) 4vw auto;
+  display: flex; align-items: center; justify-content: space-between;
+}
+#storybook header>div, #storybook nav {
+  border: 1px solid #ffe5ba69; background: #271832ca; border-radius: 25px;
+  box-shadow: 0 4px 15px #14072221;
+}
+#storybook header>div { padding: 9px 19px; font-size: 15px; letter-spacing: .08em; color: #ffdf9b; }
+.book-track { height: 3px; border-radius: 3px; overflow: hidden; background: #fffffe36; margin-top: 5px; }
+.book-track i { display: block; height: 100%; background: #ffce85; transform-origin: left; }
+#storybook button { min-height: 46px; background: transparent; border: none; padding: 0 16px; font-size: 16px; border-radius: 32px; touch-action: manipulation; }
+#storybook nav button:hover { background: #ffffff22; }
+#storybook button:focus-visible, #welcome button:focus-visible { outline: 3px solid white; outline-offset: 4px; }
+@media (pointer: coarse) {
+  #storybook button:focus-visible { outline: 2px solid #ffe2ab; outline-offset: -4px; }
+}
+.book-bottom {
+  position: absolute; inset: auto 4vw max(5vh,env(safe-area-inset-bottom),18px);
+  text-align: center; text-shadow: 0 2px 5px #190e28, 0 0 14px #190e28, 0 1px 2px #190e28;
+}
+.book-line strong { font-family: var(--calli); font-size: clamp(30px,5vw,60px); color: #ffdc94; overflow-wrap: anywhere; }
+.book-line p span { display: inline-block; max-width: 100%; }
+.book-line p {
+  max-width: 30em; margin: 0 auto; font-size: clamp(20px,2.2vw,34px);
+  line-height: 1.5; font-weight: 700; letter-spacing: .045em; text-wrap: balance;
+}
+.book-actions { display: flex; justify-content: center; gap: 16px; margin-top: clamp(10px,2.2vh,24px); min-height: 54px; }
+.book-actions[inert] { opacity: .55; }
+#storybook .book-actions button {
+  background: linear-gradient(155deg,#ffeeb8,#ffca79); border: 1px solid #fff4d6;
+  box-shadow: 0 4px 0 #a65d46,0 10px 25px #23153866;
+  color: #502433; min-width: min(39vw,162px); padding: 0 22px; font-size: 20px; font-weight: bold;
+}
+#storybook .book-actions button + button { background: linear-gradient(155deg,#ffe8e8,#ffb1c2); }
+#storybook .book-actions button:hover { filter: brightness(1.08); }
+#storybook .book-actions button:active { transform: translateY(2px); }
+#storybook .tap-sky {
+  position: absolute; inset: 0; width: 100%; height: 100%; touch-action: manipulation;
+  cursor: crosshair; outline: none; border-radius: 0;
+}
+#storybook .tap-sky:focus-visible { outline: 2px solid #ffd68188; outline-offset: -3px; }
+#storybook[data-page="play-sky"] .book-track { display: none; }
+#storybook[data-page="play-sky"] header, #storybook[data-page="play-sky"] .book-bottom { pointer-events: none; }
+#storybook[data-page="play-sky"] nav, #storybook[data-page="play-sky"] .book-actions { pointer-events: auto; }
+#storybook[data-page="play-sky"] .book-actions button {
+  border: 2px solid #fff0d399; color: #fff3db; background: #281937da;
+  box-shadow: 0 4px 0 #190c25; transition: background .2s, transform .2s;
+}
+#storybook[data-page="play-sky"] button[aria-pressed="true"][data-story="star"] { background: #ffda88; color: #793911; }
+#storybook[data-page="play-sky"] button[aria-pressed="true"][data-story="heart"] { background: #ffc5d3; color: #9a1c49; }
+#storybook[data-page="play-sky"] button[aria-pressed="true"][data-story="flower"] { background: #dacbff; color: #532e82; }
+#storybook[data-page="play-sky"] .book-actions [aria-pressed="true"] { transform: translateY(-4px); border-color: #fff9eb; }
+#storybook[data-page="home"] .book-actions [data-story="exit"] { background: #2c1c43de; color: #fff4d9; box-shadow: 0 4px 0 #211433; }
+@media (max-width: 620px) {
+  #storybook:is([data-page="play-sky"],[data-page="home"]) .book-actions { gap: 2vw; }
+  #storybook:is([data-page="play-sky"],[data-page="home"]) .book-actions button {
+    font-size: clamp(15px, 4.4vw, 19px); min-width: 0; padding: 0 6px; flex: 1;
+  }
+}
+@media (max-width: 550px) {
+  #storybook header>div { padding: 9px 12px; letter-spacing: 0; font-size: 14px; }
+  #storybook nav button { font-size: 14px; padding-inline: 9px; }
+  .book-bottom { bottom: max(8vh,env(safe-area-inset-bottom)); }
+  #storybook .book-actions button { padding-inline: 12px; font-size: 18px; }
+}
+@media (max-height: 520px) {
+  #storybook header { top: 6px; }
+  .book-bottom { bottom: 12px; }
+  .book-line p, #storybook .book-actions button { font-size: 17px; }
+  .book-actions { min-height: 44px; margin-top: 6px; }
+  .book-actions:empty { display: none; }
+}

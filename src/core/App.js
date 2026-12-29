@@ -4,6 +4,8 @@ import { Belvedere } from '../world/Belvedere.js';
 import { Midnight } from '../world/Midnight.js';
 import { StarFlight } from '../world/StarFlight.js';
 import { RabbitPost } from '../world/RabbitPost.js';
+import { Story } from '../systems/Story.js';
+import { smartPreset } from './SmartPreset.js';
 import { Arcades } from '../world/Arcades.js';
 import { Chimes } from '../world/Chimes.js';
 import { Understory } from '../world/Understory.js';
@@ -116,13 +118,20 @@ class Engine {
     this.adv = JSON.parse(localStorage.getItem('bk-adv') || '{}');
     let saved = localStorage.getItem('bk-quality'); saved = LEGACY[saved] || saved;
     this.qualityName = PRESETS.includes(saved) ? saved : 'smart';
+    if (sessionStorage.getItem('bk-retry-smooth') === '1') {
+      sessionStorage.removeItem('bk-retry-smooth');
+      this.qualityName = 'smooth';
+      this.adv = {};
+    }
     this._resolveQ();
     this.cullGroups = [];
     this.sections = [];
   }
   _resolveQ() {
     this.adaptive = this.qualityName === 'smart';
-    const base = this.adaptive ? { ...QUALITY.hd, shadowSize: 3072, pixBudget: 4.2e6 } : QUALITY[this.qualityName];
+    const base = this.adaptive ? smartPreset(QUALITY.hd, {
+      coarse: matchMedia('(pointer: coarse)').matches, memory: navigator.deviceMemory,
+    }) : QUALITY[this.qualityName];
     this.q = { ...base, ...this.adv, label: PRESET_INFO[this.qualityName].label };
     if (this.adv.shadows === false) this.q.shadowSize = 0;
     this.userScale = this.adv.res ?? 1;
@@ -188,7 +197,7 @@ class Engine {
     }
     const wanted = this.lod >= STEP.msaa ? Math.min(q.msaa, 2) : q.msaa;
     const available = this.sampleCounts.filter(n => n > 1);
-    const samples = wanted > 1 && available.length ? Math.max(Math.min(...available), ...available.filter(n => n <= wanted)) : 0;
+    const samples = Math.max(0, ...available.filter(n => n <= wanted));
     const contactCamera=!q.ao && this.adv.ao!==false && this.lod<STEP.post && this.qualityName!=='smooth' ? this.camera : null;
     const depthTexture=contactCamera ? new THREE.DepthTexture(2,2,THREE.UnsignedIntType) : null;
     const rt = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples, depthTexture });
@@ -499,6 +508,24 @@ export class App {
     document.title = ctx.config.data.title || document.title;
     this._applyAccent();
     const canvas = document.getElementById('scene');
+    canvas.addEventListener('webglcontextlost', event => {
+      event.preventDefault();
+      this.contextLost = true;
+      if (ctx.story?.active) ctx.story.pause(true);
+      const dialog = document.getElementById('graphicsLost');
+      if (!dialog.open) dialog.showModal();
+    });
+    canvas.addEventListener('webglcontextrestored', () => {
+      this.contextLost = false;
+      if (ctx.story?.active) ctx.story.redraw = true;
+      document.getElementById('graphicsLost').close();
+    });
+    const retry = document.getElementById('graphicsLost');
+    retry.oncancel = e => e.preventDefault();
+    retry.querySelector('button').onclick = () => {
+      sessionStorage.setItem('bk-retry-smooth', '1');
+      location.reload();
+    };
     const engine = ctx.engine = new Engine(ctx, canvas);
     ctx.renderer = engine.renderer;
     Object.assign(ctx.quality, { particleScale: engine.q.particleScale, reflections: engine.q.reflect > 0, reflect: engine.q.reflect, reflectScale: engine.q.reflectScale, reflectEvery: engine.q.reflectEvery, animStride: 1, shadowEvery: 2, detail: 1, atmosphere: engine.q.atmosphere, grass: engine.q.grass });
@@ -581,6 +608,7 @@ export class App {
     ctx.flowerDetail = flowerDetail(ctx,ctx.festivalGardens.bedLevels);
     await this.step(0.95, '正在布置生日控制中心…', () => {
       ctx.ui = new UI(ctx);
+      ctx.story = new Story(ctx);
       ctx.wishes.restore?.();
       ctx.progress.checkUnlocks();
     });
@@ -622,20 +650,30 @@ export class App {
     });
     ctx.fireworks.light.userData.always = true;
     engine.initLights(engine.q.lights);
-    // warm up: compile shaders, upload textures while the loader is still visible
-    // Every object is made visible for the compile: sections beyond the view distance (and toggled effects)
-    // are hidden at this point, and renderer.compile skips hidden objects — their shaders then compiled on first
-    // sight, freezing the page for up to 7.6 s on the first walk into the garden. compileAsync uses parallel
-    // shader compilation where available, so the loading screen keeps animating.
+    // Compile all sections, including hidden decorations, without submitting every
+    // shader to the driver at once. Keep the real scene as the lighting environment.
     await this.step(0.97, '正在调校光影…', async () => {
       engine.updateLights(true); // lights keep their real on/off state so programs are built for the exact runtime light counts
-      const hidden = []; scene.traverse(o => { if (!o.visible && !o.isLight) { hidden.push(o); o.visible = true; } });
+      const objects = [];
+      scene.traverse(o => { if (o.material) objects.push(o); });
+      const batch = new THREE.Group();
       // compile against an offscreen target: the scene really renders into the bloom/composite chain (linear
       // colour, tone mapping in the final pass), and three.js keys programs on that — compiling for the screen
       // built sRGB + tone-mapped variants that were never used, so the real ones still compiled on first sight
       const r = engine.renderer, prev = r.getRenderTarget(), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType });
-      try { r.setRenderTarget(rt); const job = r.compileAsync ? r.compileAsync(scene, camera) : r.compile(scene, camera); r.setRenderTarget(prev); await job; }
-      finally { r.setRenderTarget(prev); rt.dispose(); hidden.forEach(o => (o.visible = false)); }
+      try {
+        for (let i = 0; i < objects.length; i += 300) {
+          if (this.contextLost) return;
+          // A flat view keeps nested lights out of the batch and never reparents live meshes.
+          const part = objects.slice(i, i + 300);
+          batch.traverse = visit => part.forEach(o => visit(o));
+          r.setRenderTarget(rt);
+          const job = r.compileAsync(batch, camera, scene);
+          r.setRenderTarget(prev);
+          await job;
+          this.progress(.97 + .025 * (i + part.length) / objects.length, '正在调校光影…');
+        }
+      } finally { r.setRenderTarget(prev); rt.dispose(); }
       engine.render();
     });
     this.progress(1, '生日王国已经准备好了');
@@ -696,7 +734,7 @@ export class App {
     const offResize = ctx.bus.on('resize', frameWelcome);
     frameWelcome();
     this.welcomeOrbit = true;
-    const go = async (skipIntro) => {
+    const go = async (mode) => {
       if (this.entering) return;
       this.entering = true;
       const n = input.value.trim();
@@ -704,6 +742,7 @@ export class App {
       await ctx.audio.init().catch(e => console.warn('audio', e));
       ctx.audio.sfx('magic');
       wel.classList.add('out');
+      wel.inert = true;
       setTimeout(() => wel.remove(), 1200);
       this.welcomeOrbit = false;
       offResize();
@@ -711,11 +750,14 @@ export class App {
       ctx.camera.clearViewOffset();
       ctx.started = true;
       document.body.classList.add('started');
-      if (skipIntro) this.finishIntro(); else this.intro();
+      if (mode === 'story') ctx.story.start();
+      else if (mode === 'free') this.finishIntro();
+      else this.intro();
     };
-    wel.querySelector('#enterBtn').onclick = () => go(false);
-    wel.querySelector('#quickBtn').onclick = () => go(true);
-    input.addEventListener('keydown', e => { if (e.key === 'Enter') go(false); });
+    wel.querySelector('#storyBtn').onclick = () => go('story');
+    wel.querySelector('#enterBtn').onclick = () => go('intro');
+    wel.querySelector('#quickBtn').onclick = () => go('free');
+    input.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) go('story'); });
   }
 
   async intro(replay = false) {
@@ -803,6 +845,15 @@ export class App {
     // optional frame-rate cap (帧率上限); 0 = follow the display (60/90/120/144 Hz)
     if (engine.fpsCap) { if (this._lastF && t0 - this._lastF < 1000 / engine.fpsCap - 1.5) return; this._lastF = t0; }
     this.timer.update();
+    if (this.contextLost) return;
+    if (ctx.story?.active && ctx.story.clock.paused) {
+      if (ctx.story.redraw) {
+        ctx.story.stage.frame(ctx.story.clock, 0);
+        engine.render();
+        ctx.story.redraw = false;
+      }
+      return;
+    }
     const elapsed = this.timer.getDelta();
     const dt = Math.min(elapsed, 0.05);
     this.frameNo = (this.frameNo || 0) + 1;
@@ -816,7 +867,8 @@ export class App {
       cam.position.set(Math.sin(a) * radius, this.wideWelcome ? 24.1 : 22, Math.cos(a) * radius);
       cam.lookAt(0, this.wideWelcome ? 18.72 : 14.6, 0);
     }
-    if (ctx.started) ctx.player.update(dt);
+    if (ctx.story?.active) ctx.story.update(dt);
+    else if (ctx.started) ctx.player.update(dt);
     ctx.director.update(dt);
     const scale = engine.renderer.domElement.height / (2 * Math.tan(THREE.MathUtils.degToRad(cam.fov) / 2));
     ctx.sky.update(dt, t, cam);
@@ -862,7 +914,7 @@ export class App {
     ctx.magic.update(dt, cam, engine.renderer);
     ctx.confetti.update(dt, t, (x, z) => ctx.physics.groundAt(x, z, 60));
     u(ctx.fireworks, dt, t); u(ctx.lanterns, dt, t); u(ctx.games, dt, t);
-    if (ctx.started) { u(ctx.interact, dt, t); ctx.progress.update(); }
+    if (ctx.started && !ctx.story.active) { u(ctx.interact, dt, t); ctx.progress.update(); }
     if (ctx.audio.ready) ctx.audio.updateListener(cam);
     ctx.grass?.update();
     engine.updateCulling();

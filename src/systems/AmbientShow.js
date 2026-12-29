@@ -122,7 +122,7 @@ export class AmbientShow {
   }
   get on() {
     const c = this.ctx;
-    return c.atmo.get('ambientFireworks') && !c.ceremony?.running && !c.games?.active && !c.secrets?.inRealm;
+    return c.atmo.get('ambientFireworks') && !c.story?.active && !c.ceremony?.running && !c.games?.active && !c.secrets?.inRealm;
   }
   // Choose a clear part of the composition once. Bursts stay behind the scenery when the camera pans.
   site(x, y, distance) {
